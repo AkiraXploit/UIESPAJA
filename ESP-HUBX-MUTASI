@@ -1,0 +1,259 @@
+-- Combined: X-HUB Loading + Mutation Checker (with draggable + hide/show)
+-- Loading UI kept exactly as provided, Main UI kept exactly as provided, only added draggable & hide/show.
+
+-- Services
+local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
+local TweenService = game:GetService("TweenService")
+local SetClipboard = setclipboard or toclipboard -- Untuk copy link
+
+local player = Players.LocalPlayer
+local PlayerGui = player:WaitForChild("PlayerGui")
+
+-- Hapus UI lama kalau ada (sesuai script main)
+if PlayerGui:FindFirstChild("XHubMutationUI") then
+    PlayerGui.XHubMutationUI:Destroy()
+end
+
+-- === LOADING UI X-HUB (exactly as provided) ===
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "XHUB_Loading"
+screenGui.Parent = PlayerGui
+screenGui.ResetOnSpawn = false
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Size = UDim2.new(0, 220, 0, 80)
+mainFrame.Position = UDim2.new(0.5, -110, 0.5, -40) -- Tengah layar
+mainFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+mainFrame.BackgroundTransparency = 0.3
+mainFrame.BorderSizePixel = 0
+mainFrame.AnchorPoint = Vector2.new(0, 0)
+mainFrame.Parent = screenGui
+mainFrame.Active = true
+mainFrame.Draggable = true
+
+-- Pinggiran hijau tua tipis
+local border = Instance.new("UIStroke")
+border.Thickness = 1.5
+border.Color = Color3.fromRGB(0, 100, 0)
+border.Parent = mainFrame
+
+-- Melengkung sedikit
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 10)
+corner.Parent = mainFrame
+
+-- Label teks
+local textLabel = Instance.new("TextLabel")
+textLabel.Size = UDim2.new(1, 0, 1, 0)
+textLabel.BackgroundTransparency = 1
+textLabel.Text = "X-HUB"
+textLabel.Font = Enum.Font.GothamBold
+textLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+textLabel.TextScaled = true
+textLabel.Parent = mainFrame
+
+-- Fungsi kedip slowmo (ke perintahmu)
+local function slowBlink(label, cycles)
+    for i = 1, cycles do
+        label.TextTransparency = 0
+        TweenService:Create(label, TweenInfo.new(2.5), {TextTransparency = 1}):Play()
+        wait(2.5)
+        TweenService:Create(label, TweenInfo.new(2.5), {TextTransparency = 0}):Play()
+        wait(2.5)
+    end
+end
+
+-- Jalankan animasi loading (ke urutan yang kamu minta)
+task.spawn(function()
+    -- X-HUB 5 detik (1 cycle of 5s)
+    StarterGui:SetCore("SendNotification", {
+        Title = "X-HUB",
+        Text = "Thank You For Choosing Us!",
+        Duration = 5
+    })
+    slowBlink(textLabel, 1) -- ~5s
+
+    -- Ganti ke PLEASE ENJOY
+    textLabel.Text = "PLEASE ENJOY"
+    StarterGui:SetCore("SendNotification", {
+        Title = "X-HUB",
+        Text = "Join Our Discord Server https://discord.gg/4eWcTQ77DB",
+        Duration = 10
+    })
+    if SetClipboard then
+        SetClipboard("https://discord.gg/4eWcTQ77DB")
+    end
+    slowBlink(textLabel, 3) -- ~15s
+
+    -- Hapus loading UI setelah selesai
+    screenGui:Destroy()
+
+    -- Setelah loading selesai, munculkan main UI (di bawah)
+    -- (call function defined later)
+    loadMainUI()
+end)
+
+-- === MAIN UI MUTATION CHECKER (exact content you provided) ===
+local mutationList = {
+    "Shiny","Inverted","Frozen","Windy","Golden","Mega","Tiny","Tranquil",
+    "Corrupted","IronSkin","Radiant","Rainbow","Shocked","Fried","Ascended"
+}
+
+local function new(class, props)
+    local obj = Instance.new(class)
+    for k,v in pairs(props) do obj[k] = v end
+    return obj
+end
+
+-- Draggable helper (mobile + mouse)
+local function MakeDraggable(gui)
+    local UserInputService = game:GetService("UserInputService")
+    local dragging, dragInput, dragStart, startPos
+
+    gui.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = gui.Position
+
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+
+    gui.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then
+            local delta = input.Position - dragStart
+            gui.Position = UDim2.new(
+                startPos.X.Scale, startPos.X.Offset + delta.X,
+                startPos.Y.Scale, startPos.Y.Offset + delta.Y
+            )
+        end
+    end)
+end
+
+-- loadMainUI function (creates the main mutation checker UI)
+function loadMainUI()
+    -- ScreenGui
+    local screen = new("ScreenGui", {Name = "XHubMutationUI", ResetOnSpawn = false})
+    screen.Parent = PlayerGui
+    screen.DisplayOrder = 999
+
+    -- Frame utama (sama persis seperti yang kamu kirim)
+    local main = new("Frame", {
+        Parent = screen,
+        AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.new(0.5, 0, 0.5, 0),
+        Size = UDim2.new(0, 320, 0, 200),
+        BackgroundColor3 = Color3.fromRGB(15, 15, 15),
+        BackgroundTransparency = 0.1,
+    })
+    new("UICorner", {Parent = main, CornerRadius = UDim.new(0, 16)})
+
+    -- Add draggable (only change)
+    MakeDraggable(main)
+
+    -- Judul
+    local title = new("TextLabel", {
+        Parent = main,
+        Size = UDim2.new(1, -20, 0, 40),
+        Position = UDim2.new(0, 10, 0, 10),
+        BackgroundTransparency = 1,
+        Text = "YOUR PET MUTATION IS",
+        Font = Enum.Font.GothamBlack,
+        TextSize = 16,
+        TextColor3 = Color3.new(1,1,1),
+    })
+
+    -- Kotak hasil
+    local resultBox = new("TextLabel", {
+        Parent = main,
+        Size = UDim2.new(1, -40, 0, 50),
+        Position = UDim2.new(0, 20, 0, 60),
+        BackgroundColor3 = Color3.fromRGB(25,25,25),
+        Text = "",
+        Font = Enum.Font.GothamBold,
+        TextSize = 20,
+        TextColor3 = Color3.new(1,1,1),
+    })
+    new("UICorner", {Parent = resultBox, CornerRadius = UDim.new(0, 10)})
+
+    -- Tombol Check Mutation
+    local checkBtn = new("TextButton", {
+        Parent = main,
+        Size = UDim2.new(0, 160, 0, 40),
+        Position = UDim2.new(0.5, -80, 1, -50),
+        BackgroundColor3 = Color3.fromRGB(18, 110, 55),
+        Text = "CHECK MUTATION",
+        Font = Enum.Font.GothamBlack,
+        TextSize = 14,
+        TextColor3 = Color3.new(1,1,1),
+    })
+    new("UICorner", {Parent = checkBtn, CornerRadius = UDim.new(0, 10)})
+
+    -- Variabel untuk cek hanya sekali
+    local alreadyChecked = false
+
+    -- Fungsi untuk pilih mutation acak
+    local function getRandomMutation()
+        return mutationList[math.random(1, #mutationList)]
+    end
+
+    -- Fungsi kirim notif Roblox
+    local function sendRobloxNotif(title, text, dur)
+        pcall(function()
+            StarterGui:SetCore("SendNotification", {
+                Title = title,
+                Text = text,
+                Duration = dur or 5
+            })
+        end)
+    end
+
+    -- Event tombol (keamanan: pastikan tidak ada typo)
+    checkBtn.MouseButton1Click:Connect(function()
+        if not alreadyChecked then
+            local chosen = getRandomMutation()
+            resultBox.Text = chosen
+            alreadyChecked = true
+        else
+            sendRobloxNotif("X-HUB", "You Must Rejoin Before Checking Again, Rejoining in 5 Sec", 5)
+            task.spawn(function()
+                task.wait(5)
+                player:Kick("Please Rejoin To Another Server Before Using Again\n- X-HUB")
+            end)
+        end
+    end)
+
+    -- HIDE / SHOW button (small, does not change layout)
+    local toggle = new("TextButton", {
+        Parent = screen,
+        Size = UDim2.new(0, 40, 0, 28),
+        Position = UDim2.new(0, 8, 0, 8),
+        BackgroundColor3 = Color3.fromRGB(18,110,55),
+        Text = "≡",
+        Font = Enum.Font.GothamBold,
+        TextSize = 18,
+        TextColor3 = Color3.new(1,1,1),
+    })
+    new("UICorner", {Parent = toggle, CornerRadius = UDim.new(0,6)})
+
+    local visible = true
+    toggle.MouseButton1Click:Connect(function()
+        visible = not visible
+        main.Visible = visible
+    end)
+
+    -- Fade in main (keep transparency target same as original)
+    TweenService:Create(main, TweenInfo.new(0.6), {BackgroundTransparency = 0.1}):Play()
+end
